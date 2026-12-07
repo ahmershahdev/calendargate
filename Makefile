@@ -68,7 +68,7 @@ $(CONTROLLER_GEN):
 
 $(SETUP_ENVTEST):
 	mkdir -p "$(LOCALBIN)"
-	GOBIN="$(LOCALBIN)" $(GO) install sigs.k8s.io/controller-runtime/tools/setup-envtest@v0.25.0
+	GOBIN="$(LOCALBIN)" $(GO) install sigs.k8s.io/controller-runtime/tools/setup-envtest@v0.25.3
 
 $(KUSTOMIZE):
 	mkdir -p "$(LOCALBIN)"
