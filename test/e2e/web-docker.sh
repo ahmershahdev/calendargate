@@ -11,7 +11,7 @@ cleanup() {
 }
 trap cleanup EXIT
 origin="http://$(docker port "$container" 4173/tcp)"
-curl -fsS --retry 12 --retry-connrefused --retry-delay 1 "$origin/" >/dev/null
+curl -fsS --retry 12 --retry-all-errors --retry-delay 1 --max-time 5 "$origin/" >/dev/null
 test "$(docker exec "$container" id -u)" -ne 0
 curl -fsSI "$origin/" | tr -d '\r' | grep -iFx 'X-Content-Type-Options: nosniff'
 curl -fsS "$origin/sitemap.xml" | grep -F '<loc>https://calendargate.ahmershah.dev/</loc>'

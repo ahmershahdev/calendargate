@@ -49,12 +49,16 @@ for environment in production staging; do
 done
 kube -n production create rolebinding reviewer --clusterrole=view --user=reviewer
 kube --as=reviewer -n production get deployment/scheduled
-if result="$(kube --as=reviewer -n production rollout restart deployment/scheduled --dry-run=server 2>&1)"; then
+rollout_patch='{"spec":{"template":{"metadata":{"annotations":{"calendargate.ahmershah.dev/e2e":"dry-run"}}}}}'
+if result="$(kube --as=reviewer -n production patch deployment/scheduled --type=merge --patch "$rollout_patch" --dry-run=server 2>&1)"; then
   echo "Expected Kubernetes RBAC to deny the reviewer, got: $result" >&2
   exit 1
 fi
-grep -F 'User "reviewer" cannot patch resource "deployments"' <<< "$result"
-kube --as=production-deployer -n production rollout restart deployment/scheduled --dry-run=server
+if ! grep -F 'User "reviewer" cannot patch resource "deployments"' <<< "$result"; then
+  printf '%s\n' "$result" >&2
+  exit 1
+fi
+kube --as=production-deployer -n production patch deployment/scheduled --type=merge --patch "$rollout_patch" --dry-run=server
 
 today="$(date -u +%F)"
 cat <<EOF | kube apply -f -
