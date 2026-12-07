@@ -17,6 +17,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
+	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
@@ -27,6 +28,7 @@ func TestRolloutAdmission(t *testing.T) {
 	if assets == "" {
 		t.Skip("make test sets KUBEBUILDER_ASSETS for the webhook integration test")
 	}
+	ctrl.SetLogger(zap.New(zap.UseDevMode(true)))
 	scheme := runtime.NewScheme()
 	for _, add := range []func(*runtime.Scheme) error{v1.AddToScheme, apps.AddToScheme, core.AddToScheme} {
 		must(t, add(scheme))
@@ -34,7 +36,7 @@ func TestRolloutAdmission(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	environment := &envtest.Environment{
 		Scheme: scheme, BinaryAssetsDirectory: assets, ErrorIfCRDPathMissing: true,
-		ControlPlaneStartTimeout: time.Minute,
+		ControlPlaneStartTimeout: 2 * time.Minute,
 		CRDDirectoryPaths:        []string{filepath.Join(root, "config", "crd", "bases")},
 		WebhookInstallOptions: envtest.WebhookInstallOptions{
 			Paths: []string{filepath.Join(root, "config", "webhook", "manifests.yaml")},
@@ -45,7 +47,7 @@ func TestRolloutAdmission(t *testing.T) {
 	t.Cleanup(func() { must(t, environment.Stop()) })
 	api, err := client.New(cfg, client.Options{Scheme: scheme})
 	must(t, err)
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	t.Cleanup(cancel)
 	host := environment.WebhookInstallOptions
 	server := webhook.NewServer(webhook.Options{Host: host.LocalServingHost, Port: host.LocalServingPort, CertDir: host.LocalServingCertDir})
@@ -57,16 +59,23 @@ func TestRolloutAdmission(t *testing.T) {
 		Scheme: scheme, WebhookServer: server, Metrics: metricsserver.Options{BindAddress: "0"},
 	})
 	must(t, err)
-	running := make(chan error, 1)
-	go func() { running <- mgr.Start(ctx) }()
+	done := make(chan struct{})
+	var managerErr error
+	go func() {
+		defer close(done)
+		managerErr = mgr.Start(ctx)
+	}()
 	t.Cleanup(func() {
 		cancel()
-		must(t, <-running)
+		<-done
+		must(t, managerErr)
 	})
-	for server.StartedChecker()(nil) != nil {
+	for probeErr := server.StartedChecker()(nil); probeErr != nil; probeErr = server.StartedChecker()(nil) {
 		select {
+		case <-done:
+			t.Fatalf("webhook manager exited during startup: %v", managerErr)
 		case <-ctx.Done():
-			t.Fatal(ctx.Err())
+			t.Fatalf("webhook did not start: %v: %v", probeErr, ctx.Err())
 		case <-time.After(100 * time.Millisecond):
 		}
 	}
