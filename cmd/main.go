@@ -89,7 +89,7 @@ func run() error {
 	}); err != nil {
 		return err
 	}
-	server.Register(guard.RolloutPath, &admission.Webhook{Handler: &guard.RolloutGuard{
+	manager.GetWebhookServer().Register(guard.RolloutPath, &admission.Webhook{Handler: &guard.RolloutGuard{
 		Reader: manager.GetAPIReader(), Client: manager.GetClient(), Decoder: admission.NewDecoder(scheme),
 		Evaluator: evaluator, Recorder: recorder, Now: time.Now,
 	}})

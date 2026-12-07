@@ -50,15 +50,16 @@ func TestRolloutAdmission(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	t.Cleanup(cancel)
 	host := environment.WebhookInstallOptions
-	server := webhook.NewServer(webhook.Options{Host: host.LocalServingHost, Port: host.LocalServingPort, CertDir: host.LocalServingCertDir})
+	mgr, err := ctrl.NewManager(cfg, ctrl.Options{
+		Scheme: scheme, Metrics: metricsserver.Options{BindAddress: "0"},
+		WebhookServer: webhook.NewServer(webhook.Options{Host: host.LocalServingHost, Port: host.LocalServingPort, CertDir: host.LocalServingCertDir}),
+	})
+	must(t, err)
+	server := mgr.GetWebhookServer()
 	now := time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
 	server.Register(RolloutPath, &admission.Webhook{Handler: &RolloutGuard{
 		Client: api, Reader: api, Decoder: admission.NewDecoder(scheme), Now: func() time.Time { return now },
 	}})
-	mgr, err := ctrl.NewManager(cfg, ctrl.Options{
-		Scheme: scheme, WebhookServer: server, Metrics: metricsserver.Options{BindAddress: "0"},
-	})
-	must(t, err)
 	done := make(chan struct{})
 	var managerErr error
 	go func() {
