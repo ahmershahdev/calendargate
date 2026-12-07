@@ -1,0 +1,26 @@
+apiVersion: calendargate.ahmershah.dev/v1alpha1
+kind: ChangeFreeze
+metadata:
+  name: production-window
+spec:
+  selector:
+    namespaces: [production]
+    labelSelector:
+      matchLabels:
+        release-tier: protected
+  businessHours:
+    days: [Monday, Tuesday, Wednesday, Thursday, Friday]
+    start: "09:00"
+    end: "17:00"
+    timeZone: UTC
+  extraDates:
+    - "2026-12-24"
+    - "2026-12-25"
+    - "2026-12-26"
+    - "2026-12-27"
+    - "2026-12-28"
+    - "2026-12-29"
+    - "2026-12-30"
+    - "2026-12-31"
+    - "2027-01-01"
+  action: Block

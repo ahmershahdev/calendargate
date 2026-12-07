@@ -1,0 +1,21 @@
+replicas: 1
+image:
+  repository: ghcr.io/ahmershahdev/calendargate
+  tag: ""
+  pullPolicy: IfNotPresent
+holidayOps:
+  url: ""
+  marketURL: ""
+  marketCalendars: {}
+  tokenSecret: ""
+  tokenSecretKey: token
+  refresh: 6h
+reconcileInterval: 20s
+metrics:
+  enabled: true
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

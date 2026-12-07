@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101512">
+  <meta name="description" content="CalendarGate turns company holidays, market closures and business hours into Kubernetes rollout policies.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <title>CalendarGate · Deployment windows for Kubernetes</title>
+  <link rel="canonical" href="https://calendargate.ahmershah.dev/">
+  <link rel="describedby" href="/llms.txt" type="text/plain">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CalendarGate">
+  <meta property="og:title" content="CalendarGate · Deployment windows for Kubernetes">
+  <meta property="og:description" content="Define Kubernetes change freezes around holidays, market closures, and business hours.">
+  <meta property="og:url" content="https://calendargate.ahmershah.dev/">
+  <meta property="og:image" content="https://calendargate.ahmershah.dev/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="CalendarGate policy simulator with a December deployment freeze highlighted.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://calendargate.ahmershah.dev/#website",
+        "url": "https://calendargate.ahmershah.dev/",
+        "name": "CalendarGate",
+        "inLanguage": "en",
+        "publisher": {"@id": "https://calendargate.ahmershah.dev/#maintainer"}
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://calendargate.ahmershah.dev/#software",
+        "name": "CalendarGate",
+        "url": "https://calendargate.ahmershah.dev/",
+        "description": "An open-source Kubernetes operator that applies calendar-based deployment freeze policies.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Kubernetes",
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "image": "https://calendargate.ahmershah.dev/social.png",
+        "author": {"@id": "https://calendargate.ahmershah.dev/#maintainer"}
+      },
+      {
+        "@type": "Person",
+        "@id": "https://calendargate.ahmershah.dev/#maintainer",
+        "name": "Syed Ahmer Shah",
+        "url": "https://ahmershah.dev/",
+        "email": "mailto:support@ahmershah.dev"
+      }
+    ]
+  }
+  </script>
+  <link rel="icon" href="mark.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="preview.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header wrap">
+    <span class="wordmark"><span class="mark" aria-hidden="true"><i></i></span>CalendarGate</span>
+    <a class="source" href="https://github.com/ahmershahdev/calendargate">GitHub <span aria-hidden="true">↗</span></a>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="headline">
+      <div class="intro">
+        <p class="eyebrow"><span class="dot"></span> KUBERNETES OPERATOR</p>
+        <h1 id="headline">Deployment<br><em>windows.</em></h1>
+        <p class="lede">Block Kubernetes rollouts on holidays, during market closures, and outside your team’s working hours.</p>
+        <div class="example">
+          <strong>Example policy</strong>
+          <span>Weekdays, 09:00–17:00 UTC</span>
+          <span>Year-end freeze, Dec 24–Jan 1</span>
+        </div>
+      </div>
+      <div class="preview" id="preview" aria-label="Rollout policy simulator">
+        <div class="panel-top">Policy simulator</div>
+        <div class="panel-body">
+          <div class="calendar-heading">
+            <h2 id="month" aria-live="polite">December 2026</h2>
+            <div class="month-nav"><button id="previous" type="button" aria-label="Previous month">←</button><button id="next" type="button" aria-label="Next month">→</button></div>
+          </div>
+          <div class="weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div class="calendar" id="calendar" aria-labelledby="month"></div>
+          <div class="legend"><span><i></i> Open during business hours</span><span><i></i> Frozen all day</span></div>
+          <div class="evaluation" id="evaluation">
+            <div class="decision" aria-live="polite"><span class="signal" aria-hidden="true"></span><div><strong id="decision"></strong><small id="reason"></small></div></div>
+            <div class="time-control"><label for="time">TIME (UTC)</label><input id="time" type="time" value="14:00" required></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="explain wrap" aria-labelledby="policy-title">
+      <div>
+        <h2 id="policy-title">Example <em>manifest.</em></h2>
+        <p>This is the policy evaluated above. In Kubernetes, it matches workloads labeled <code>release-tier=protected</code> in the <code>production</code> namespace.</p>
+      </div>
+      <div class="manifest">
+        <div class="panel-top"><span>production-window.yaml</span><button id="copy" type="button">Copy YAML</button></div>
+        <pre><code id="yaml"></code></pre>
+        <span class="sr-only" id="copy-status" role="status"></span>
+      </div>
+    </section>
+  </main>
+  <footer class="credits wrap">
+    <small>© 2026 <a href="https://ahmershah.dev/">Syed Ahmer Shah</a></small>
+    <a href="mailto:support@ahmershah.dev">Support</a>
+  </footer>
+</body>
+</html>

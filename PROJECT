@@ -1,0 +1,25 @@
+cliVersion: 4.16.0
+domain: ahmershah.dev
+layout:
+- go.kubebuilder.io/v4
+projectName: calendargate
+repo: github.com/ahmershahdev/calendargate
+resources:
+- api:
+    crdVersion: v1
+  controller: true
+  domain: ahmershah.dev
+  group: calendargate
+  kind: ChangeFreeze
+  path: github.com/ahmershahdev/calendargate/api/v1alpha1
+  version: v1alpha1
+- core: true
+  group: apps
+  kind: Deployment
+  path: k8s.io/api/apps/v1
+  version: v1
+  webhooks:
+    validation: true
+    validationPath: /validate-workload-rollouts
+    webhookVersion: v1
+version: "3"
