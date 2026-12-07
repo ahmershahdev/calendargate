@@ -13,9 +13,15 @@ import (
 	v1 "github.com/ahmershahdev/calendargate/api/v1alpha1"
 )
 
+type fakeTransport func(*http.Request) (*http.Response, error)
+
+func (f fakeTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	return f(request)
+}
+
 func TestCalendarCache(t *testing.T) {
 	var upstreamCalls atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		upstreamCalls.Add(1)
 		query := req.URL.Query()
 		switch req.URL.Path {
@@ -41,12 +47,17 @@ func TestCalendarCache(t *testing.T) {
 			return
 		}
 		fmt.Fprint(w, `{"holidays":[{"date":"2026-12-25"},{"date":"2026-12-25"}]}`)
-	}))
-	defer server.Close()
-	client, err := New(server.URL, server.URL+"/market/", "fixture", map[string]string{"XNAS": "fixture-calendar"}, time.Hour)
+	})
+	client, err := New("https://fixture.invalid", "https://fixture.invalid/market/", "fixture", map[string]string{"XNAS": "fixture-calendar"}, time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
+	client.http.Transport = fakeTransport(func(request *http.Request) (*http.Response, error) {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response.Result(), nil
+	})
+	client.http.Timeout = 0
 	now := time.Now()
 	client.now = func() time.Time { return now }
 	country := v1.Calendar{Country: "PK", Subdivision: "PB", Categories: []string{"school", "public", "school"}}
