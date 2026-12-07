@@ -1,0 +1,105 @@
+{{- $name := include "calendargate.name" . -}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "calendargate.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels:
+      {{- include "calendargate.labels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "calendargate.labels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: manager
+          image: {{ printf "%s:%s" .Values.image.repository (default .Chart.AppVersion .Values.image.tag) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - --leader-elect
+            - {{ printf "--calendar-refresh=%s" .Values.holidayOps.refresh | quote }}
+            - {{ printf "--reconcile-interval=%s" .Values.reconcileInterval | quote }}
+            {{- if not .Values.metrics.enabled }}
+            - --metrics-bind-address=0
+            {{- end }}
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: HOLIDAYOPS_URL
+              value: {{ .Values.holidayOps.url | quote }}
+            - name: HOLIDAYOPS_MARKET_URL
+              value: {{ .Values.holidayOps.marketURL | quote }}
+            - name: HOLIDAYOPS_MARKET_CALENDARS
+              value: {{ .Values.holidayOps.marketCalendars | toJson | quote }}
+            {{- if .Values.holidayOps.tokenSecret }}
+            - name: HOLIDAYOPS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.holidayOps.tokenSecret | quote }}
+                  key: {{ .Values.holidayOps.tokenSecretKey | quote }}
+            {{- end }}
+          ports:
+            - {name: webhook, containerPort: 9443}
+            - {name: metrics, containerPort: 8080}
+            - {name: health, containerPort: 8081}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          livenessProbe:
+            httpGet: {path: /healthz, port: health}
+          readinessProbe:
+            httpGet: {path: /readyz, port: health}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: webhook-cert
+              mountPath: /tmp/k8s-webhook-server/serving-certs
+              readOnly: true
+      volumes:
+        - name: webhook-cert
+          secret:
+            secretName: {{ $name }}-webhook-tls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-webhook
+spec:
+  selector:
+    {{- include "calendargate.labels" . | nindent 4 }}
+  ports:
+    - name: https
+      port: 443
+      targetPort: webhook
+{{- if .Values.metrics.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-metrics
+spec:
+  selector:
+    {{- include "calendargate.labels" . | nindent 4 }}
+  ports:
+    - name: metrics
+      port: 8080
+      targetPort: metrics
+{{- end }}

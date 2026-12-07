@@ -1,0 +1,223 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.22.0
+  name: changefreezes.calendargate.ahmershah.dev
+spec:
+  group: calendargate.ahmershah.dev
+  names:
+    kind: ChangeFreeze
+    listKind: ChangeFreezeList
+    plural: changefreezes
+    shortNames:
+    - freeze
+    singular: changefreeze
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.active
+      name: Active
+      type: boolean
+    - jsonPath: .spec.action
+      name: Action
+      type: string
+    - jsonPath: .status.blockedChanges
+      name: Blocked
+      type: integer
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              action:
+                default: Block
+                enum:
+                - Block
+                - ScaleDown
+                type: string
+              allowedDates:
+                description: AllowedDates override every freeze reason for this policy.
+                items:
+                  pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+                  type: string
+                maxItems: 365
+                type: array
+                x-kubernetes-list-type: set
+              businessHours:
+                properties:
+                  days:
+                    items:
+                      enum:
+                      - Monday
+                      - Tuesday
+                      - Wednesday
+                      - Thursday
+                      - Friday
+                      - Saturday
+                      - Sunday
+                      type: string
+                    maxItems: 7
+                    minItems: 1
+                    type: array
+                    x-kubernetes-list-type: set
+                  end:
+                    maxLength: 5
+                    pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+                    type: string
+                  start:
+                    maxLength: 5
+                    pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+                    type: string
+                  timeZone:
+                    description: TimeZone is an IANA time zone such as America/New_York or UTC.
+                    maxLength: 128
+                    minLength: 1
+                    type: string
+                required:
+                - days
+                - end
+                - start
+                - timeZone
+                type: object
+                x-kubernetes-validations:
+                - message: start and end must differ
+                  rule: self.start != self.end
+              calendars:
+                items:
+                  properties:
+                    categories:
+                      items:
+                        type: string
+                      maxItems: 10
+                      type: array
+                    country:
+                      pattern: ^[A-Z]{2}$
+                      type: string
+                    market:
+                      pattern: ^[A-Z0-9]{4}$
+                      type: string
+                    subdivision:
+                      maxLength: 12
+                      type: string
+                  type: object
+                  x-kubernetes-validations:
+                  - message: set exactly one of country or market
+                    rule: has(self.country) != has(self.market)
+                  - message: subdivision requires a country
+                    rule: '!has(self.subdivision) || has(self.country)'
+                maxItems: 10
+                type: array
+              extraDates:
+                items:
+                  pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+                  type: string
+                maxItems: 365
+                type: array
+                x-kubernetes-list-type: set
+              selector:
+                properties:
+                  labelSelector:
+                    description: LabelSelector matches workload metadata labels.
+                    properties:
+                      matchExpressions:
+                        items:
+                          properties:
+                            key:
+                              type: string
+                            operator:
+                              type: string
+                            values:
+                              items:
+                                type: string
+                              type: array
+                              x-kubernetes-list-type: atomic
+                          required:
+                          - key
+                          - operator
+                          type: object
+                        type: array
+                        x-kubernetes-list-type: atomic
+                      matchLabels:
+                        additionalProperties:
+                          type: string
+                        type: object
+                    type: object
+                    x-kubernetes-map-type: atomic
+                  namespaces:
+                    description: Namespaces limits the policy to the listed namespaces. An empty list matches all namespaces.
+                    items:
+                      type: string
+                    maxItems: 100
+                    type: array
+                    x-kubernetes-list-type: set
+                type: object
+            type: object
+          status:
+            properties:
+              active:
+                type: boolean
+              blockedChanges:
+                format: int64
+                type: integer
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              nextFreezeEnd:
+                format: date-time
+                type: string
+              nextFreezeStart:
+                format: date-time
+                type: string
+            required:
+            - active
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

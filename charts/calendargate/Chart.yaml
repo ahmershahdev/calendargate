@@ -1,0 +1,7 @@
+apiVersion: v2
+name: calendargate
+description: Calendar-aware Kubernetes workload rollout policies
+type: application
+version: 0.1.0
+appVersion: v0.1.0
+kubeVersion: ">=1.35.0-0"

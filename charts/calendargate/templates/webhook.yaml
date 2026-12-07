@@ -1,0 +1,54 @@
+{{- $name := include "calendargate.name" . -}}
+{{- $manifest := .Files.Get "files/webhook.yaml" | fromYaml -}}
+{{- $webhook := index $manifest.webhooks 0 -}}
+{{- $_ := set $webhook.clientConfig.service "name" (printf "%s-webhook" $name) -}}
+{{- $_ := set $webhook.clientConfig.service "namespace" .Release.Namespace -}}
+{{- $nsSelector := dict "matchExpressions" (list (dict "key" "kubernetes.io/metadata.name" "operator" "NotIn" "values" (list .Release.Namespace "kube-system" "kube-public" "kube-node-lease"))) -}}
+{{- $_ := set $webhook "namespaceSelector" $nsSelector -}}
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ $name }}-selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $name }}-ca
+spec:
+  isCA: true
+  commonName: {{ $name }}-ca
+  secretName: {{ $name }}-ca
+  issuerRef:
+    kind: Issuer
+    name: {{ $name }}-selfsigned
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ $name }}-ca
+spec:
+  ca:
+    secretName: {{ $name }}-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $name }}-webhook
+spec:
+  dnsNames:
+    - {{ printf "%s-webhook.%s.svc" $name .Release.Namespace | quote }}
+  secretName: {{ $name }}-webhook-tls
+  issuerRef:
+    kind: Issuer
+    name: {{ $name }}-ca
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: {{ $name }}-{{ .Release.Namespace }}
+  annotations:
+    cert-manager.io/inject-ca-from: {{ printf "%s/%s-webhook" .Release.Namespace $name | quote }}
+webhooks:
+  {{- toYaml (list $webhook) | nindent 2 }}

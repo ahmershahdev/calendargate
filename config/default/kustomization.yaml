@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: calendargate-system
+resources:
+  - namespace.yaml
+  - ../crd
+  - ../rbac
+  - ../manager
+  - ../webhook
+  - ../certmanager
+images:
+  - name: controller
+    newName: ghcr.io/ahmershahdev/calendargate
+    newTag: v0.1.0
+patches:
+  - target:
+      kind: ValidatingWebhookConfiguration
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          cert-manager.io/inject-ca-from: calendargate-system/calendargate-webhook
+      - op: replace
+        path: /metadata/name
+        value: calendargate-validating-webhook
+      - op: replace
+        path: /webhooks/0/clientConfig/service/namespace
+        value: calendargate-system
+      - op: add
+        path: /webhooks/0/namespaceSelector
+        value:
+          matchExpressions:
+            - key: kubernetes.io/metadata.name
+              operator: NotIn
+              values: [calendargate-system, kube-system, kube-public, kube-node-lease]

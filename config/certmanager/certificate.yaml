@@ -1,0 +1,39 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: calendargate-selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: calendargate-ca
+spec:
+  isCA: true
+  commonName: calendargate-ca
+  secretName: calendargate-ca
+  issuerRef:
+    kind: Issuer
+    name: calendargate-selfsigned
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: calendargate-ca
+spec:
+  ca:
+    secretName: calendargate-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: calendargate-webhook
+spec:
+  dnsNames:
+    - webhook-service.calendargate-system.svc
+    - webhook-service.calendargate-system.svc.cluster.local
+  secretName: calendargate-webhook-tls
+  issuerRef:
+    kind: Issuer
+    name: calendargate-ca
