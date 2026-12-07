@@ -28,7 +28,44 @@ flowchart LR
     Schedule --> HolidayOps["HolidayOps calendar API"]
 ```
 
-The operator uses Go, Kubebuilder, controller-runtime, Kubernetes CRDs and validating admission, cert-manager, Helm and Kustomize, and Prometheus. The website uses HTML, CSS, browser JavaScript, and a small Node.js HTTP server. Kubernetes stores policy state through `ChangeFreeze` status and workload annotations.
+### Policy data model
+
+Kubernetes stores each policy as a cluster-scoped resource. A workload can match multiple policies. When a policy scales a workload down, the workload annotation records the original replica count for restoration.
+
+```mermaid
+erDiagram
+    CHANGE_FREEZE ||--|| SPEC : defines
+    CHANGE_FREEZE ||--o| STATUS : reports
+    SPEC }o..o{ WORKLOAD : selects
+    SPEC {
+        string action
+        string selector
+        string businessHours
+        string extraDates
+        string allowedDates
+    }
+    STATUS {
+        boolean active
+        integer blockedChanges
+        datetime nextFreezeStart
+        datetime nextFreezeEnd
+    }
+    WORKLOAD {
+        string namespace
+        string labels
+        string annotations
+    }
+```
+
+## Tech stack
+
+| Layer | Tools |
+| --- | --- |
+| Operator | Go, Kubebuilder, controller-runtime, validating admission |
+| Deployment | Kubernetes, cert-manager, Helm, Kustomize, Docker |
+| Observability | Prometheus metrics, Kubernetes events, resource conditions |
+| Website | HTML, CSS, browser JavaScript, Node.js |
+| Verification | Go tests, envtest, kind, Playwright, GitHub Actions |
 
 The website container runs as an unprivileged user. The example below binds to the local machine. Terminate TLS at the hosting edge for public service.
 
