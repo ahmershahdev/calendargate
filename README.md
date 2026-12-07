@@ -1,31 +1,77 @@
-<img src="web/mark.png" width="72" height="72" alt="CalendarGate logo">
+<p align="center">
+  <img src="web/mark.png" width="96" height="96" alt="CalendarGate logo">
+</p>
 
-# CalendarGate
+<h1 align="center">CalendarGate</h1>
 
-CalendarGate is a Kubernetes operator for holiday-aware change freezes. A cluster-scoped `ChangeFreeze` defines when and where rollouts are blocked. A validating webhook evaluates pod template updates to Deployments, StatefulSets, and DaemonSets. A reconciler can also pause Deployment and StatefulSet replicas for the duration of a freeze.
+<p align="center">Holiday-aware rollout freezes for Kubernetes</p>
 
-[Installation wiki](https://github.com/ahmershahdev/calendargate/wiki/Installation) · [Operations wiki](https://github.com/ahmershahdev/calendargate/wiki/Operations) · [Releases](https://github.com/ahmershahdev/calendargate/releases) · [LLM index](llms.txt) · [Full reference](llms-full.txt)
+<p align="center">
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="#policy-simulator">Simulator</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="https://github.com/ahmershahdev/calendargate/wiki">Wiki</a> ·
+  <a href="https://github.com/ahmershahdev/calendargate/releases/latest">Release</a>
+</p>
+
+A cluster-scoped `ChangeFreeze` defines when and where rollouts are blocked. CalendarGate's validating webhook evaluates pod-template updates to Deployments, StatefulSets, and DaemonSets. Its reconciler can pause Deployment and StatefulSet replicas during a freeze and restore them when the freeze ends.
 
 ## Quick start
 
 Use Kubernetes 1.35 or later, Helm, cert-manager, and a reachable CalendarGate image. Install one operator per cluster. Use a dedicated namespace because CalendarGate excludes the operator namespace and Kubernetes system namespaces from rollout enforcement and replica management.
 
-Download the matching Helm archive from the [release assets](https://github.com/ahmershahdev/calendargate/releases). Run these commands from a CalendarGate checkout with the archive in the current directory.
+### Install the Helm chart
+
+The chart and sample below use the same release, `v0.1.0`.
 
 ```sh
+curl -fLO https://github.com/ahmershahdev/calendargate/releases/download/v0.1.0/calendargate-0.1.0.tgz
 helm upgrade --install gate ./calendargate-0.1.0.tgz \
   --namespace calendargate-system --create-namespace --wait
 kubectl -n calendargate-system wait certificate/gate-calendargate-webhook \
   --for=condition=Ready --timeout=90s
 kubectl wait validatingwebhookconfiguration/gate-calendargate-calendargate-system \
   --for='jsonpath={.webhooks[0].clientConfig.caBundle}' --timeout=90s
-kubectl apply -f config/samples/calendargate_v1alpha1_changefreeze.yaml
+```
+
+### Apply an example policy
+
+```sh
+kubectl apply -f https://raw.githubusercontent.com/ahmershahdev/calendargate/v0.1.0/config/samples/calendargate_v1alpha1_changefreeze.yaml
 kubectl get changefreezes
 ```
 
 The sample covers workloads with `release-tier=protected` in the `production` namespace. It leaves rollouts open on weekdays from 09:00 inclusive to 17:00 exclusive, UTC, and freezes all day from December 24, 2026 through January 1, 2027.
 
-To install from source, use `./charts/calendargate` in place of the archive and set `image.repository` and `image.tag` to an image available to your cluster. To try it with a local image and test cluster, run `make test-e2e IMG=calendargate:e2e`.
+The [installation guide](https://github.com/ahmershahdev/calendargate/wiki/Installation) covers the standalone manifest, server-side admission checks, and uninstalling. For a source checkout, use `./charts/calendargate` and set `image.repository` and `image.tag` to an image available to your cluster.
+
+## Policy simulator
+
+The simulator evaluates the sample policy in the browser. Choose a date and time to see the rollout decision and copy the policy YAML.
+
+<p align="center">
+  <img src="docs/images/desktop.png" width="960" alt="Desktop simulator showing a blocked rollout on December 24">
+</p>
+<p align="center"><em>Desktop simulator during the year-end freeze.</em></p>
+
+<details>
+<summary>Mobile preview</summary>
+
+<p align="center">
+  <img src="docs/images/mobile.png" width="354" alt="Mobile simulator showing an allowed rollout on December 23">
+</p>
+<p align="center"><em>Mobile simulator during an open business-hours window.</em></p>
+
+</details>
+
+To try the published simulator, run the container and open [localhost:4173](http://127.0.0.1:4173/).
+
+```sh
+docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+  -p 127.0.0.1:4173:4173 ghcr.io/ahmershahdev/calendargate-web:v0.1.0
+```
+
+From a source checkout, run `node web/serve.mjs` to serve the simulator directly.
 
 ## Architecture
 
@@ -82,22 +128,6 @@ erDiagram
 | Observability | Prometheus metrics, Kubernetes events, resource conditions |
 | Website | HTML, CSS, browser JavaScript, Node.js |
 | Verification | Go tests, envtest, kind, Playwright, GitHub Actions |
-
-## Website simulator
-
-Start the [web companion](web/) with `node web/serve.mjs` and open [the local simulator](http://127.0.0.1:4173/). Choose a date and time to see how the sample production policy evaluates a rollout and copy its YAML.
-
-| Desktop | Mobile |
-| --- | --- |
-| <img src="docs/images/desktop.png" width="640" alt="Desktop simulator showing a blocked rollout on December 24"> | <img src="docs/images/mobile.png" width="180" alt="Mobile simulator showing the freeze and example manifest"> |
-
-The website container runs as an unprivileged user. Bind it to the loopback interface for local use.
-
-```sh
-docker build -f web/Dockerfile -t calendargate-web .
-docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges \
-  -p 127.0.0.1:4173:4173 calendargate-web
-```
 
 ## Policy behavior
 
@@ -160,6 +190,13 @@ For a local controller, run `make run ARGS="--webhook-cert-path=/path/to/certs -
 ## Release artifacts
 
 A version tag on `main` triggers release verification. GitHub Actions publishes the operator and website images for Linux AMD64 and ARM64 to `ghcr.io/ahmershahdev/calendargate` and `ghcr.io/ahmershahdev/calendargate-web`. The [GitHub release](https://github.com/ahmershahdev/calendargate/releases) includes the Helm archive and `install.yaml` generated from the Kustomize installer.
+
+## Documentation
+
+- [Installation](https://github.com/ahmershahdev/calendargate/wiki/Installation) covers Helm, the standalone manifest, admission testing, and uninstalling.
+- [Policy and operations](https://github.com/ahmershahdev/calendargate/wiki/Operations) covers calendar configuration, monitoring, and troubleshooting.
+- [Contributing](CONTRIBUTING.md) covers the issue and PR workflow and local checks.
+- [LLM index](llms.txt) and [full reference](llms-full.txt) provide the machine-readable documentation.
 
 ## License
 
