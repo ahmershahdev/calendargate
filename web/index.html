@@ -16,52 +16,42 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header wrap">
-    <a class="wordmark" href="./"><span class="mark" aria-hidden="true"><i></i></span>CalendarGate</a>
-    <nav aria-label="Main navigation">
-      <a href="#preview">Simulator</a>
-      <a href="#how">How it works</a>
-    </nav>
+    <span class="wordmark"><span class="mark" aria-hidden="true"><i></i></span>CalendarGate</span>
     <a class="source" href="https://github.com/ahmershahdev/calendargate">GitHub <span aria-hidden="true">↗</span></a>
   </header>
   <main id="main">
     <section class="hero wrap" aria-labelledby="headline">
       <div class="intro">
-        <p class="eyebrow"><span class="dot"></span> KUBERNETES ADMISSION CONTROL</p>
-        <h1 id="headline">Time your<br> <em>rollouts.</em></h1>
-        <p class="lede">Turn holidays, market closures and team hours into deployment policy. CalendarGate enforces the window at the Kubernetes API.</p>
-        <div class="actions">
-          <a class="primary" href="#preview">Try the simulator <span aria-hidden="true">↘</span></a>
-          <a href="#install">Installation <span aria-hidden="true">↓</span></a>
+        <p class="eyebrow"><span class="dot"></span> KUBERNETES OPERATOR</p>
+        <h1 id="headline">Deployment<br><em>windows.</em></h1>
+        <p class="lede">Block Kubernetes rollouts on holidays, during market closures, and outside your team’s working hours.</p>
+        <div class="example">
+          <strong>Example policy</strong>
+          <span>Weekdays, 09:00–17:00 UTC</span>
+          <span>Year-end freeze, Dec 24–Jan 1</span>
         </div>
       </div>
       <div class="preview" id="preview" aria-label="Rollout policy simulator">
-        <div class="panel-top"><span><b aria-hidden="true">⊞</b> Policy simulator</span><span class="sample"><i></i> DEMO CLUSTER</span></div>
+        <div class="panel-top">Policy simulator</div>
         <div class="panel-body">
           <div class="calendar-heading">
-            <div><p class="eyebrow">DEPLOYMENT WINDOW</p><h2 id="month" aria-live="polite"></h2></div>
+            <h2 id="month" aria-live="polite"></h2>
             <div class="month-nav"><button id="previous" type="button" aria-label="Previous month">←</button><button id="next" type="button" aria-label="Next month">→</button></div>
           </div>
           <div class="weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
           <div class="calendar" id="calendar" aria-labelledby="month"></div>
-          <div class="legend"><span><i></i> Open</span><span><i></i> Frozen</span><span>UTC</span></div>
+          <div class="legend"><span><i></i> Open during business hours</span><span><i></i> Frozen all day</span></div>
           <div class="evaluation" id="evaluation">
             <div class="decision" aria-live="polite"><span class="signal" aria-hidden="true"></span><div><strong id="decision"></strong><small id="reason"></small></div></div>
             <div class="time-control"><label for="time">TIME (UTC)</label><input id="time" type="time" value="14:00" required></div>
           </div>
         </div>
       </div>
-      <div class="hero-footer"><span>DEPLOYMENTS <b>·</b> STATEFULSETS <b>·</b> DAEMONSETS</span><a href="#how">EXPLORE THE POLICY <span aria-hidden="true">↓</span></a></div>
     </section>
-    <section id="how" class="explain wrap" aria-labelledby="policy-title">
+    <section class="explain wrap" aria-labelledby="policy-title">
       <div>
-        <p class="eyebrow"><span class="dot"></span> THE CHANGEFREEZE RESOURCE</p>
-        <h2 id="policy-title">A calendar your<br><em>cluster can read.</em></h2>
-        <p>Define when rollouts can land and which workloads the rule covers. CalendarGate evaluates changes to the pod template at admission.</p>
-        <ul class="features">
-          <li><strong>Schedule</strong><span>Set business hours, a time zone and explicit dates.</span></li>
-          <li><strong>Scope</strong><span>Match namespaces and workload labels.</span></li>
-          <li><strong>Enforce</strong><span>Block rollouts or pause replicas until the window opens.</span></li>
-        </ul>
+        <h2 id="policy-title">Example <em>manifest.</em></h2>
+        <p>This is the policy evaluated above. In Kubernetes, it matches workloads labeled <code>release-tier=protected</code> in the <code>production</code> namespace.</p>
       </div>
       <div class="manifest">
         <div class="panel-top"><span>production-window.yaml</span><button id="copy" type="button">Copy YAML</button></div>
@@ -69,18 +59,6 @@
         <span class="sr-only" id="copy-status" role="status"></span>
       </div>
     </section>
-    <section id="install" class="install wrap" aria-labelledby="install-title">
-      <div>
-        <h2 id="install-title">Install CalendarGate.</h2>
-        <p>With cert-manager running and a CalendarGate image available to your cluster, install the chart from the repository.</p>
-      </div>
-      <div class="manifest">
-        <div class="panel-top">Helm install</div>
-        <pre><code>helm upgrade --install gate ./charts/calendargate \
-  --namespace calendargate-system --create-namespace --wait</code></pre>
-      </div>
-    </section>
   </main>
-  <footer class="site-footer wrap"><a class="wordmark" href="./"><span class="mark" aria-hidden="true"><i></i></span>CalendarGate</a><span>Open source · Apache 2.0</span><a href="https://github.com/ahmershahdev/calendargate">Source on GitHub ↗</a></footer>
 </body>
 </html>
