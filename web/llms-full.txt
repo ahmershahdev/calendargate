@@ -1,0 +1,29 @@
+# CalendarGate
+
+CalendarGate is a Kubernetes operator that evaluates calendar-based rollout freezes. The public website is a single-page simulator for an example policy. The simulator runs in the browser on sample data.
+
+## Policy model
+
+A cluster administrator installs CalendarGate and creates a cluster-scoped `ChangeFreeze` in `calendargate.ahmershah.dev/v1alpha1`.
+
+- Namespace and workload-label selectors define which workloads the policy covers.
+- `extraDates` and holiday calendars freeze the entire local date. `businessHours` defines time windows open for rollouts. Dates use UTC when business hours are omitted.
+- `allowedDates` exempt a full local date from a policy. A separate matching freeze can still block a rollout.
+- The validating webhook rejects pod-template changes on Deployments, StatefulSets, and DaemonSets during a matching freeze.
+- `ScaleDown` also pauses Deployment and StatefulSet replicas. The controller saves the desired replica count and restores it when the applicable freezes end.
+- Country holidays can come from HolidayOps. Market codes map to HolidayOps company calendars or a configured market adapter.
+
+## Operations
+
+Install cert-manager and the CalendarGate Helm chart in a dedicated namespace. Use the image published for the same release as the chart. The bundled Kustomize installer is an alternative for the default configuration.
+
+The controller exposes readiness, status conditions, Prometheus metrics, and Kubernetes events. Keep policy editing permissions with trusted cluster operators. Before removing CalendarGate, remove scale-down policies and verify that affected workloads have regained their desired replicas.
+
+## References
+
+- [Repository and installation guide](https://github.com/ahmershahdev/calendargate)
+- [Release assets](https://github.com/ahmershahdev/calendargate/releases)
+- [HolidayOps](https://github.com/ahmershahdev/holidayops)
+- [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+
+Maintained by [Syed Ahmer Shah](https://ahmershah.dev/). Contact support@ahmershah.dev.

@@ -32,12 +32,17 @@ lint: vet
 	@test -z "$$(gofmt -l api cmd internal)" || { gofmt -l api cmd internal; exit 1; }
 	node --check web/preview.mjs
 	node --check web/serve.mjs
+	node --check web/http.mjs
 
 test: manifests generate $(if $(KUBEBUILDER_ASSETS),,$(SETUP_ENVTEST))
 	@assets="$${KUBEBUILDER_ASSETS:-}"; \
 	if [ -z "$$assets" ]; then assets="$$( "$(SETUP_ENVTEST)" use $(ENVTEST_K8S_VERSION) -p path )" || exit 1; fi; \
 	KUBEBUILDER_ASSETS="$$assets" $(GO) test -count=1 ./...
-	node --test web/preview.test.mjs
+	node --test web/*.test.mjs
+
+.PHONY: coverage-web
+coverage-web:
+	node --experimental-test-coverage --test --test-coverage-include=web/http.mjs --test-coverage-include=web/preview.mjs web/*.test.mjs
 
 build: generate
 	$(GO) build -o "$(LOCALBIN)/manager$(shell $(GO) env GOEXE)" ./cmd

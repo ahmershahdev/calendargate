@@ -32,6 +32,7 @@ go.work.sum
 /bin/
 /dist/
 /.playwright-mcp/
+/test/e2e/node_modules/
 
 # Editor/IDE
 # .idea/

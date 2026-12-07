@@ -5,7 +5,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101512">
   <meta name="description" content="CalendarGate turns company holidays, market closures and business hours into Kubernetes rollout policies.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <title>CalendarGate · Deployment windows for Kubernetes</title>
+  <link rel="canonical" href="https://calendargate.ahmershah.dev/">
+  <link rel="describedby" href="/llms.txt" type="text/plain">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CalendarGate">
+  <meta property="og:title" content="CalendarGate · Deployment windows for Kubernetes">
+  <meta property="og:description" content="Define Kubernetes change freezes around holidays, market closures, and business hours.">
+  <meta property="og:url" content="https://calendargate.ahmershah.dev/">
+  <meta property="og:image" content="https://calendargate.ahmershah.dev/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="CalendarGate policy simulator with a December deployment freeze highlighted.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://calendargate.ahmershah.dev/#website",
+        "url": "https://calendargate.ahmershah.dev/",
+        "name": "CalendarGate",
+        "inLanguage": "en",
+        "publisher": {"@id": "https://calendargate.ahmershah.dev/#maintainer"}
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://calendargate.ahmershah.dev/#software",
+        "name": "CalendarGate",
+        "url": "https://calendargate.ahmershah.dev/",
+        "description": "An open-source Kubernetes operator that applies calendar-based deployment freeze policies.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Kubernetes",
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "image": "https://calendargate.ahmershah.dev/social.png",
+        "author": {"@id": "https://calendargate.ahmershah.dev/#maintainer"}
+      },
+      {
+        "@type": "Person",
+        "@id": "https://calendargate.ahmershah.dev/#maintainer",
+        "name": "Syed Ahmer Shah",
+        "url": "https://ahmershah.dev/",
+        "email": "mailto:support@ahmershah.dev"
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="mark.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,7 +82,7 @@
         <div class="panel-top">Policy simulator</div>
         <div class="panel-body">
           <div class="calendar-heading">
-            <h2 id="month" aria-live="polite"></h2>
+            <h2 id="month" aria-live="polite">December 2026</h2>
             <div class="month-nav"><button id="previous" type="button" aria-label="Previous month">←</button><button id="next" type="button" aria-label="Next month">→</button></div>
           </div>
           <div class="weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
@@ -60,5 +107,9 @@
       </div>
     </section>
   </main>
+  <footer class="credits wrap">
+    <small>© 2026 <a href="https://ahmershah.dev/">Syed Ahmer Shah</a></small>
+    <a href="mailto:support@ahmershah.dev">Support</a>
+  </footer>
 </body>
 </html>

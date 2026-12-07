@@ -1,0 +1,15 @@
+**
+!LICENSE
+!NOTICE
+!web/
+!web/index.html
+!web/style.css
+!web/preview.mjs
+!web/http.mjs
+!web/serve.mjs
+!web/mark.png
+!web/social.png
+!web/robots.txt
+!web/sitemap.xml
+!web/llms.txt
+!web/llms-full.txt

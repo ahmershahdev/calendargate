@@ -43,8 +43,21 @@ kube -n "$namespace" wait certificate/gate-calendargate-webhook --for=condition=
 kube wait "validatingwebhookconfiguration/gate-calendargate-$namespace" \
   --for='jsonpath={.webhooks[0].clientConfig.caBundle}' --timeout=90s
 kube create namespace production
+kube create namespace staging
 kube -n production create deployment scheduled --image=registry.k8s.io/pause:3.10.2 --replicas=2
-kube -n production rollout restart deployment/scheduled --dry-run=server
+kube -n staging create deployment scheduled --image=registry.k8s.io/pause:3.10.2
+for environment in production staging; do
+  kube -n "$environment" create role deployer --verb=get,patch --resource=deployments
+  kube -n "$environment" create rolebinding deployer --role=deployer --user="$environment-deployer"
+done
+kube -n production create rolebinding reviewer --clusterrole=view --user=reviewer
+kube --as=reviewer -n production get deployment/scheduled
+if result="$(kube --as=reviewer -n production rollout restart deployment/scheduled --dry-run=server 2>&1)"; then
+  echo "Expected Kubernetes RBAC to deny the reviewer, got: $result" >&2
+  exit 1
+fi
+grep -F 'User "reviewer" cannot patch resource "deployments"' <<< "$result"
+kube --as=production-deployer -n production rollout restart deployment/scheduled --dry-run=server
 
 today="$(date -u +%F)"
 cat <<EOF | kube apply -f -
@@ -61,7 +74,8 @@ EOF
 
 kube wait freeze/e2e-freeze --for='jsonpath={.status.active}=true' --timeout=60s
 kube -n production wait deployment/scheduled --for='jsonpath={.spec.replicas}=0' --timeout=60s
-if result="$(kube -n production rollout restart deployment/scheduled 2>&1)"; then
+kube --as=staging-deployer -n staging rollout restart deployment/scheduled
+if result="$(kube --as=production-deployer -n production rollout restart deployment/scheduled 2>&1)"; then
   echo "Expected rollout denial, got: $result" >&2
   exit 1
 fi
@@ -73,4 +87,4 @@ grep -F 'calendargate_active_freezes 1' <<< "$metrics"
 
 kube delete freeze/e2e-freeze
 kube -n production wait deployment/scheduled --for='jsonpath={.spec.replicas}=2' --timeout=60s
-kube -n production rollout restart deployment/scheduled
+kube --as=production-deployer -n production rollout restart deployment/scheduled

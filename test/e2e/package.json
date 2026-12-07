@@ -1,0 +1,11 @@
+{
+  "name": "calendargate-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test web-browser.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

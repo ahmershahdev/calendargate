@@ -1,8 +1,42 @@
+<img src="web/mark.png" width="72" height="72" alt="CalendarGate logo">
+
 # CalendarGate
 
 CalendarGate is a Kubernetes operator for holiday-aware change freezes. A cluster-scoped `ChangeFreeze` defines when and where rollouts are blocked. A validating webhook evaluates pod template updates to Deployments, StatefulSets, and DaemonSets. A reconciler can also pause Deployment and StatefulSet replicas for the duration of a freeze.
 
 The [web companion](web/) includes an interactive policy simulator and a copyable example. Start it locally with `node web/serve.mjs` and open [the simulator](http://127.0.0.1:4173/).
+
+## Website
+
+The one-page simulator adapts to desktop and mobile. It runs locally in the browser and illustrates the sample production schedule. The Kubernetes operator makes decisions for workloads in your cluster.
+
+| Desktop | Mobile |
+| --- | --- |
+| <img src="docs/images/desktop.png" width="640" alt="CalendarGate dashboard with the deployment window simulator"> | <img src="docs/images/mobile.png" width="200" alt="CalendarGate simulator on a phone"> |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Client["Deployment client"] --> API["Kubernetes API server"]
+    API --> Webhook["Validating admission webhook"]
+    Webhook --> Policy["ChangeFreeze resources"]
+    Reconciler["CalendarGate reconciler"] --> Policy
+    Reconciler --> Workloads["Deployments and StatefulSets"]
+    Webhook --> Schedule["Schedule evaluator and calendar cache"]
+    Reconciler --> Schedule
+    Schedule --> HolidayOps["HolidayOps calendar API"]
+```
+
+The operator uses Go, Kubebuilder, controller-runtime, Kubernetes CRDs and validating admission, cert-manager, Helm and Kustomize, and Prometheus. The website uses HTML, CSS, browser JavaScript, and a small Node.js HTTP server. Kubernetes stores policy state through `ChangeFreeze` status and workload annotations.
+
+The website container runs as an unprivileged user. The example below binds to the local machine. Terminate TLS at the hosting edge for public service.
+
+```sh
+docker build -f web/Dockerfile -t calendargate-web .
+docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+  -p 127.0.0.1:4173:4173 calendargate-web
+```
 
 ## Quick start
 
@@ -64,15 +98,27 @@ Use Go 1.27.4, Node.js 24, GNU Make and Bash. The kind suite also needs Docker, 
 make manifests generate
 make test
 make lint
+make coverage-web
 make build
 helm lint charts/calendargate
 make test-e2e IMG=calendargate:e2e
 ```
 
-`make test` runs the Go unit and envtest admission suites and the simulator tests. The kind suite installs cert-manager and the Helm chart, exercises a blocked rollout, and confirms replica restoration. A version tag on `main` triggers GitHub Actions to build the Linux AMD64 and ARM64 image, package the Helm chart and publish the installer.
+`make test` runs the Go unit and envtest admission suites and the simulator tests. `make coverage-web` reports Node branch coverage. The kind suite installs cert-manager and the Helm chart, checks access as a production deployer, staging deployer, and read-only reviewer, and verifies restoration after the freeze ends.
+
+Run the website container and three independent Chromium sessions with the Docker test.
+
+```sh
+(cd test/e2e && npm ci && npx playwright install chromium)
+bash test/e2e/web-docker.sh
+```
+
+A version tag on `main` triggers release verification. On success, GitHub Actions publishes the operator and website images for Linux AMD64 and ARM64 to GitHub Container Registry. The release includes the Helm archive and Kustomize installer.
 
 For a local controller, run `make run ARGS="--webhook-cert-path=/path/to/certs --leader-elect=false"` with a Kubernetes context and serving certificate. `make build-installer IMG=your-registry/calendargate:tag` builds the Kustomize installer.
 
 ## License
 
-Apache-2.0. Country calendars are provided by HolidayOps, which uses the [Python `holidays` library](https://github.com/vacanza/holidays).
+[Apache-2.0](LICENSE). Country calendars are provided by HolidayOps, which uses the [Python `holidays` library](https://github.com/vacanza/holidays).
+
+Copyright © 2026 [Syed Ahmer Shah](https://ahmershah.dev/). Contact [support@ahmershah.dev](mailto:support@ahmershah.dev).

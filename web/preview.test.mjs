@@ -6,7 +6,9 @@ import {evaluate, policy} from './preview.mjs'
 for (const [date, time, allowed, reason] of [
   ['2026-12-23', '09:00', true, /weekday/],
   ['2026-12-23', '17:00', false, /Outside/],
+  ['2026-12-23', '08:59', false, /Outside/],
   ['2026-12-05', '14:00', false, /Weekend/],
+  ['2026-12-06', '14:00', false, /Weekend/],
   ['2026-12-24', '14:00', false, /Year-end/],
   ['2027-01-01', '14:00', false, /Year-end/],
 ]) {

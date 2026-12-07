@@ -19,6 +19,12 @@ jobs:
       - run: make test lint build-installer
       - run: git diff --exit-code
       - run: helm lint charts/calendargate
+      - run: make coverage-web
+      - run: |
+          npm ci
+          npx playwright install --with-deps chromium
+        working-directory: test/e2e
+      - run: bash test/e2e/web-docker.sh
   kind:
     runs-on: ubuntu-latest
     timeout-minutes: 20
