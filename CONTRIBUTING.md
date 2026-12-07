@@ -1,6 +1,6 @@
 # Contributing
 
-Create a branch from `main` and keep each pull request focused on one milestone item. The repository uses squash merges with resolved review conversations.
+Open an issue for each milestone item before starting work. Create a branch from `main`, keep the pull request focused on that issue, and link it with `Closes #<issue-number>` in the description. Squash merge after the `verify` and `kind` checks pass and review conversations are resolved.
 
 Install the Go version declared in [go.mod](go.mod) and the command-line tools listed in [README.md](README.md). Use fakes for external calendar data in tests. When changing API types or markers, regenerate and commit the manifests and deep-copy code.
 
