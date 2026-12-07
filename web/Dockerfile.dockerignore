@@ -1,6 +1,8 @@
 **
 !LICENSE
 !NOTICE
+!llms.txt
+!llms-full.txt
 !web/
 !web/index.html
 !web/style.css
@@ -11,5 +13,3 @@
 !web/social.png
 !web/robots.txt
 !web/sitemap.xml
-!web/llms.txt
-!web/llms-full.txt

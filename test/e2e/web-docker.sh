@@ -16,4 +16,6 @@ test "$(docker exec "$container" id -u)" -ne 0
 curl -fsSI "$origin/" | tr -d '\r' | grep -iFx 'X-Content-Type-Options: nosniff'
 curl -fsS "$origin/sitemap.xml" | grep -F '<loc>https://calendargate.ahmershah.dev/</loc>'
 curl -fsS "$origin/social.png" -o /dev/null
+test "$(curl -fsS "$origin/llms.txt")" = "$(<llms.txt)"
+test "$(curl -fsS "$origin/llms-full.txt")" = "$(<llms-full.txt)"
 (cd test/e2e && CALENDARGATE_URL="$origin" npm test)

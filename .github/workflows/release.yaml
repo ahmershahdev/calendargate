@@ -56,6 +56,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ${{ env.IMAGE }}:${{ github.ref_name }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          annotations: index:org.opencontainers.image.description=Kubernetes operator for holiday-aware rollout freezes
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -64,6 +65,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ${{ env.WEB_IMAGE }}:${{ github.ref_name }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          annotations: index:org.opencontainers.image.description=CalendarGate policy simulator and documentation
       - run: |
           make build-installer IMG="$IMAGE:$GITHUB_REF_NAME"
           cp LICENSE NOTICE charts/calendargate/

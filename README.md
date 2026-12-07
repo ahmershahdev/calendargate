@@ -4,25 +4,39 @@
 
 CalendarGate is a Kubernetes operator for holiday-aware change freezes. A cluster-scoped `ChangeFreeze` defines when and where rollouts are blocked. A validating webhook evaluates pod template updates to Deployments, StatefulSets, and DaemonSets. A reconciler can also pause Deployment and StatefulSet replicas for the duration of a freeze.
 
-The [web companion](web/) includes an interactive policy simulator and a copyable example. Start it locally with `node web/serve.mjs` and open [the simulator](http://127.0.0.1:4173/).
+[Installation wiki](https://github.com/ahmershahdev/calendargate/wiki/Installation) · [Operations wiki](https://github.com/ahmershahdev/calendargate/wiki/Operations) · [Releases](https://github.com/ahmershahdev/calendargate/releases) · [LLM index](llms.txt) · [Full reference](llms-full.txt)
 
-## Website
+## Quick start
 
-The one-page simulator adapts to desktop and mobile. It runs locally in the browser and illustrates the sample production schedule. The Kubernetes operator makes decisions for workloads in your cluster.
+Use Kubernetes 1.35 or later, Helm, cert-manager, and a reachable CalendarGate image. Install one operator per cluster. Use a dedicated namespace because CalendarGate excludes the operator namespace and Kubernetes system namespaces from rollout enforcement and replica management.
 
-| Desktop | Mobile |
-| --- | --- |
-| <img src="docs/images/desktop.png" width="640" alt="CalendarGate dashboard with the deployment window simulator"> | <img src="docs/images/mobile.png" width="200" alt="CalendarGate simulator on a phone"> |
+Download the matching Helm archive from the [release assets](https://github.com/ahmershahdev/calendargate/releases). Run these commands from a CalendarGate checkout with the archive in the current directory.
+
+```sh
+helm upgrade --install gate ./calendargate-0.1.0.tgz \
+  --namespace calendargate-system --create-namespace --wait
+kubectl -n calendargate-system wait certificate/gate-calendargate-webhook \
+  --for=condition=Ready --timeout=90s
+kubectl wait validatingwebhookconfiguration/gate-calendargate-calendargate-system \
+  --for='jsonpath={.webhooks[0].clientConfig.caBundle}' --timeout=90s
+kubectl apply -f config/samples/calendargate_v1alpha1_changefreeze.yaml
+kubectl get changefreezes
+```
+
+The sample covers workloads with `release-tier=protected` in the `production` namespace. It leaves rollouts open on weekdays from 09:00 inclusive to 17:00 exclusive, UTC, and freezes all day from December 24, 2026 through January 1, 2027.
+
+To install from source, use `./charts/calendargate` in place of the archive and set `image.repository` and `image.tag` to an image available to your cluster. To try it with a local image and test cluster, run `make test-e2e IMG=calendargate:e2e`.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Client["Deployment client"] --> API["Kubernetes API server"]
+    Client["Rollout client"] --> API["Kubernetes API server"]
     API --> Webhook["Validating admission webhook"]
-    Webhook --> Policy["ChangeFreeze resources"]
-    Reconciler["CalendarGate reconciler"] --> Policy
-    Reconciler --> Workloads["Deployments and StatefulSets"]
+    Webhook -->|"Allow or deny"| API
+    Webhook -->|"Read policies"| Policy["ChangeFreeze API"]
+    Reconciler["CalendarGate reconciler"] -->|"Read policy and update status"| Policy
+    Reconciler -->|"Pause or restore replicas"| Workloads["Deployments and StatefulSets"]
     Webhook --> Schedule["Schedule evaluator and calendar cache"]
     Reconciler --> Schedule
     Schedule --> HolidayOps["HolidayOps calendar API"]
@@ -30,30 +44,32 @@ flowchart LR
 
 ### Policy data model
 
-Kubernetes stores each policy as a cluster-scoped resource. A workload can match multiple policies. When a policy scales a workload down, the workload annotation records the original replica count for restoration.
+Kubernetes stores the desired policy in `spec` and the observed freeze in `status`. The selector can match many workloads, and a workload can match multiple policies. The scale-down annotation stores the original replica count on the affected workload.
 
 ```mermaid
 erDiagram
-    CHANGE_FREEZE ||--|| SPEC : defines
-    CHANGE_FREEZE ||--o| STATUS : reports
-    SPEC }o..o{ WORKLOAD : selects
-    SPEC {
+    CHANGE_FREEZE ||--|| POLICY_SPEC : defines
+    CHANGE_FREEZE ||--o| FREEZE_STATUS : reports
+    POLICY_SPEC }o..o{ WORKLOAD : selects
+    POLICY_SPEC {
         string action
-        string selector
-        string businessHours
-        string extraDates
-        string allowedDates
+        object selector
+        object businessHours
+        list calendars
+        list extraDates
+        list allowedDates
     }
-    STATUS {
+    FREEZE_STATUS {
         boolean active
-        integer blockedChanges
         datetime nextFreezeStart
         datetime nextFreezeEnd
+        integer blockedChanges
+        list conditions
     }
     WORKLOAD {
         string namespace
-        string labels
-        string annotations
+        map labels
+        map annotations
     }
 ```
 
@@ -67,32 +83,21 @@ erDiagram
 | Website | HTML, CSS, browser JavaScript, Node.js |
 | Verification | Go tests, envtest, kind, Playwright, GitHub Actions |
 
-The website container runs as an unprivileged user. The example below binds to the local machine. Terminate TLS at the hosting edge for public service.
+## Website simulator
+
+Start the [web companion](web/) with `node web/serve.mjs` and open [the local simulator](http://127.0.0.1:4173/). Choose a date and time to see how the sample production policy evaluates a rollout and copy its YAML.
+
+| Desktop | Mobile |
+| --- | --- |
+| <img src="docs/images/desktop.png" width="640" alt="Desktop simulator showing a blocked rollout on December 24"> | <img src="docs/images/mobile.png" width="180" alt="Mobile simulator showing the freeze and example manifest"> |
+
+The website container runs as an unprivileged user. Bind it to the loopback interface for local use.
 
 ```sh
 docker build -f web/Dockerfile -t calendargate-web .
 docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges \
   -p 127.0.0.1:4173:4173 calendargate-web
 ```
-
-## Quick start
-
-Use Kubernetes 1.35 or later, Helm, cert-manager, and a reachable CalendarGate image. Install one operator per cluster. Use a dedicated namespace because CalendarGate excludes the operator namespace and Kubernetes system namespaces from rollout enforcement and replica management.
-
-```sh
-helm upgrade --install gate ./charts/calendargate \
-  --namespace calendargate-system --create-namespace --wait
-kubectl -n calendargate-system wait certificate/gate-calendargate-webhook \
-  --for=condition=Ready --timeout=90s
-kubectl wait validatingwebhookconfiguration/gate-calendargate-calendargate-system \
-  --for='jsonpath={.webhooks[0].clientConfig.caBundle}' --timeout=90s
-kubectl apply -f config/samples/calendargate_v1alpha1_changefreeze.yaml
-kubectl get changefreezes
-```
-
-The bundled chart defaults to the release image at `ghcr.io/ahmershahdev/calendargate:v0.1.0`. Before that image is published, build an image, make it available to your cluster, and set `image.repository` and `image.tag` in the Helm command. `make test-e2e IMG=calendargate:e2e` builds and loads a local image automatically for kind.
-
-The sample covers workloads with `release-tier=protected` in the `production` namespace. It leaves rollouts open on weekdays from 09:00 inclusive to 17:00 exclusive, UTC, and freezes all day from December 24, 2026 through January 1, 2027.
 
 ## Policy behavior
 
@@ -141,7 +146,7 @@ helm lint charts/calendargate
 make test-e2e IMG=calendargate:e2e
 ```
 
-`make test` runs the Go unit and envtest admission suites and the simulator tests. `make coverage-web` reports Node branch coverage. The kind suite installs cert-manager and the Helm chart, checks access as a production deployer, staging deployer, and read-only reviewer, and verifies restoration after the freeze ends.
+`make test` runs the Go unit and envtest admission suites and the simulator tests. `make coverage-web` reports Node branch coverage. The kind suite defaults to Kubernetes 1.35, installs cert-manager and the Helm chart, checks access as a production deployer, staging deployer, and read-only reviewer, and verifies replica restoration. Set `KIND_NODE_IMAGE` to test a different node image.
 
 Run the website container and three independent Chromium sessions with the Docker test.
 
@@ -150,9 +155,11 @@ Run the website container and three independent Chromium sessions with the Docke
 bash test/e2e/web-docker.sh
 ```
 
-A version tag on `main` triggers release verification. On success, GitHub Actions publishes the operator and website images for Linux AMD64 and ARM64 to GitHub Container Registry. The release includes the Helm archive and Kustomize installer.
+For a local controller, run `make run ARGS="--webhook-cert-path=/path/to/certs --leader-elect=false"` with a Kubernetes context and serving certificate. To generate the installer with a custom image, run `make build-installer IMG=your-registry/calendargate:tag`.
 
-For a local controller, run `make run ARGS="--webhook-cert-path=/path/to/certs --leader-elect=false"` with a Kubernetes context and serving certificate. `make build-installer IMG=your-registry/calendargate:tag` builds the Kustomize installer.
+## Release artifacts
+
+A version tag on `main` triggers release verification. GitHub Actions publishes the operator and website images for Linux AMD64 and ARM64 to `ghcr.io/ahmershahdev/calendargate` and `ghcr.io/ahmershahdev/calendargate-web`. The [GitHub release](https://github.com/ahmershahdev/calendargate/releases) includes the Helm archive and `install.yaml` generated from the Kustomize installer.
 
 ## License
 

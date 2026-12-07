@@ -1,0 +1,54 @@
+# CalendarGate
+
+CalendarGate is a Kubernetes operator that evaluates holiday calendars, business hours and explicit dates to control workload rollouts. The simulator runs locally in the browser on a sample policy.
+
+## Installation
+
+Use Kubernetes 1.35 or later and install cert-manager. Install one release of CalendarGate per cluster in a dedicated namespace. The release contains a Helm archive and a standalone Kustomize-generated `install.yaml`. The operator image is `ghcr.io/ahmershahdev/calendargate:<release-tag>`.
+
+```sh
+helm upgrade --install gate ./calendargate-0.1.0.tgz \
+  --namespace calendargate-system --create-namespace --wait
+kubectl -n calendargate-system wait certificate/gate-calendargate-webhook \
+  --for=condition=Ready --timeout=90s
+kubectl wait validatingwebhookconfiguration/gate-calendargate-calendargate-system \
+  --for='jsonpath={.webhooks[0].clientConfig.caBundle}' --timeout=90s
+```
+
+For a source install, substitute `./charts/calendargate` and supply `image.repository` and `image.tag` for an image reachable by the cluster. Apply the sample policy from the source checkout and run `kubectl get changefreezes` to inspect its state.
+
+## Policy model
+
+A cluster administrator installs CalendarGate and creates a cluster-scoped `ChangeFreeze` in `calendargate.ahmershah.dev/v1alpha1`.
+
+- `spec.selector.namespaces` and `spec.selector.labelSelector` match namespace and workload metadata labels. An omitted constraint matches every value in that dimension. CalendarGate skips the operator namespace and Kubernetes system namespaces.
+- `spec.businessHours` opens the specified weekdays and time windows in an IANA time zone. The start is inclusive and the end is exclusive. Overnight windows belong to the start weekday.
+- `spec.extraDates` and `spec.calendars` freeze the entire local date. Dates use UTC when business hours are omitted.
+- `spec.allowedDates` open a full local date for one policy. A separate matching freeze can still block a rollout.
+- `Block`, the default action, rejects pod-template updates to Deployments, StatefulSets and DaemonSets during a matching freeze. Admission also blocks matching rollouts when a required schedule cannot be evaluated. Create, delete and updates to other fields pass through.
+- `ScaleDown` also pauses Deployment and StatefulSet replicas. The controller saves the desired replica count in `calendargate.ahmershah.dev/original-replicas` and restores it once no applicable policy still requires zero replicas.
+
+## HolidayOps
+
+Country calendar entries take a two-letter `country` code with optional `subdivision` and `categories`. Set `holidayOps.url` to the HolidayOps service root. Use `holidayOps.tokenSecret` for an authentication Secret in the operator namespace, with `holidayOps.tokenSecretKey` defaulting to `token`.
+
+Market calendar entries take a four-character `market` code. Map the market to a HolidayOps company calendar with `holidayOps.marketCalendars`, or set `holidayOps.marketURL` for an independent adapter. The adapter accepts `market`, `year` and optional `categories`, and returns a JSON object with a `holidays` array of objects containing `date` in `YYYY-MM-DD` format. Calendar cache refresh defaults to six hours.
+
+## Operations
+
+Run `kubectl describe changefreeze <name>` to inspect `status.active`, `status.nextFreezeStart`, `status.nextFreezeEnd`, and the `Ready` and `Active` conditions. CalendarGate forecasts known freeze boundaries up to 366 days ahead. The per-policy `status.blockedChanges` count is best effort.
+
+CalendarGate emits `RolloutBlocked` warning events and exposes Prometheus metrics `calendargate_blocked_rollouts_total` and `calendargate_active_freezes`. Check the operator logs, webhook certificate and CA bundle when admission fails. Use Kubernetes RBAC to limit policy edits and changes to labels used by selectors. Before uninstalling, delete scale-down policies and confirm that workload replicas have been restored.
+
+## Development
+
+Use Go 1.27.4, Node.js 24, GNU Make and Bash. `make test lint` runs the unit, envtest and website checks. `make manifests generate` regenerates RBAC, CRD, webhook and deep-copy code and synchronizes the chart copies. `make test-e2e IMG=calendargate:e2e` requires Docker, kind, kubectl and Helm. Run `node web/serve.mjs` to start the local simulator on port 4173.
+
+## References
+
+- [README](https://raw.githubusercontent.com/ahmershahdev/calendargate/main/README.md)
+- [GitHub Wiki](https://github.com/ahmershahdev/calendargate/wiki)
+- [Sample policy](https://raw.githubusercontent.com/ahmershahdev/calendargate/main/config/samples/calendargate_v1alpha1_changefreeze.yaml)
+- [Release assets](https://github.com/ahmershahdev/calendargate/releases)
+- [HolidayOps](https://github.com/ahmershahdev/holidayops)
+- [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)

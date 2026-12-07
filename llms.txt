@@ -1,0 +1,19 @@
+# CalendarGate
+
+> An Apache-2.0 Kubernetes operator for holiday-aware change freezes. A cluster-scoped `ChangeFreeze` controls rollout admission and can temporarily pause replicas.
+
+The simulator evaluates a sample policy in the browser. The operator evaluates live policies in Kubernetes.
+
+## Documentation
+
+- [Full reference](https://raw.githubusercontent.com/ahmershahdev/calendargate/main/llms-full.txt): Installation, policy semantics, calendar configuration and operations.
+- [README](https://raw.githubusercontent.com/ahmershahdev/calendargate/main/README.md): Architecture, quick start and development setup.
+- [Installation](https://raw.githubusercontent.com/wiki/ahmershahdev/calendargate/Installation.md): Helm, certificate readiness and admission verification.
+- [Policy and operations](https://raw.githubusercontent.com/wiki/ahmershahdev/calendargate/Operations.md): Monitoring, scale-down and troubleshooting.
+
+## Reference files
+
+- [Example policy](https://raw.githubusercontent.com/ahmershahdev/calendargate/main/config/samples/calendargate_v1alpha1_changefreeze.yaml): Production namespace selector, UTC business hours and year-end freeze.
+- [CRD schema](https://raw.githubusercontent.com/ahmershahdev/calendargate/main/config/crd/bases/calendargate.ahmershah.dev_changefreezes.yaml): OpenAPI validation, version and status fields.
+- [Helm values](https://raw.githubusercontent.com/ahmershahdev/calendargate/main/charts/calendargate/values.yaml): Image, HolidayOps, reconciliation and metrics defaults.
+- [Releases](https://github.com/ahmershahdev/calendargate/releases): Versioned charts, install manifests and release notes.

@@ -24,11 +24,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-node_image=()
-if [[ -n "${KIND_NODE_IMAGE:-}" ]]; then
-  node_image=(--image "$KIND_NODE_IMAGE")
-fi
-kind create cluster --name "$cluster" --wait 180s "${node_image[@]}"
+node_image="${KIND_NODE_IMAGE:-kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0}"
+kind create cluster --name "$cluster" --wait 180s --image "$node_image"
 kube() { kubectl --context "$context" "$@"; }
 kube apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.1/cert-manager.yaml
 kube -n cert-manager rollout status deployment/cert-manager-webhook --timeout=180s

@@ -9,8 +9,8 @@ const assets = new Map([
   ['/social.png', ['social.png', 'image/png']],
   ['/robots.txt', ['robots.txt', 'text/plain; charset=utf-8']],
   ['/sitemap.xml', ['sitemap.xml', 'application/xml; charset=utf-8']],
-  ['/llms.txt', ['llms.txt', 'text/plain; charset=utf-8']],
-  ['/llms-full.txt', ['llms-full.txt', 'text/plain; charset=utf-8']],
+  ['/llms.txt', ['../llms.txt', 'text/plain; charset=utf-8']],
+  ['/llms-full.txt', ['../llms-full.txt', 'text/plain; charset=utf-8']],
 ])
 
 const securityHeaders = {

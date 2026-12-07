@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
+import {readFile} from 'node:fs/promises'
 import {test} from 'node:test'
 import {createSiteServer} from './http.mjs'
 
@@ -54,4 +55,15 @@ test('supports the public routes and returns deliberate HTTP errors', async t =>
   assert.equal(method.headers.get('allow'), 'GET, HEAD')
   const unavailable = await start(t, createSiteServer(new URL('./absent/', import.meta.url)))
   assert.equal((await fetch(unavailable)).status, 500)
+})
+
+test('serves the repository reference files as plain text', async t => {
+  const root = await start(t)
+  for (const name of ['llms.txt', 'llms-full.txt']) {
+    const response = await fetch(new URL(name, root))
+    assert.equal(response.status, 200)
+    assert.match(response.headers.get('content-type'), /^text\/plain/)
+    const source = await readFile(new URL(`../${name}`, import.meta.url), 'utf8')
+    assert.equal(await response.text(), source)
+  }
 })
