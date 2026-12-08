@@ -14,6 +14,13 @@
   <a href="https://github.com/ahmershahdev/calendargate/releases/latest">Release</a>
 </p>
 
+<p align="center">
+  <a href="https://ahmershah.dev/projects/calendargate">Project page</a> ·
+  <a href="https://ahmershah.dev/projects/calendargate/walkthrough-720.mp4">Walkthrough video</a> ·
+  <a href="https://ahmershah.dev/blogs/calendargate-case-study-holiday-aware-rollout-freezes-for-kubernetes">Case study</a> ·
+  <a href="https://ahmershah.dev/blogs/the-hour-that-happens-twice">Article: The hour that happens twice</a>
+</p>
+
 A cluster-scoped `ChangeFreeze` defines when and where rollouts are blocked. CalendarGate's validating webhook evaluates pod-template updates to Deployments, StatefulSets, and DaemonSets. Its reconciler can pause Deployment and StatefulSet replicas during a freeze and restore them when the freeze ends.
 
 ## Quick start
